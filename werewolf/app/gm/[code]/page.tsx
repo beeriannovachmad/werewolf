@@ -1,0 +1,60 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
+import { sb, errText } from "@/lib/supabase";
+import { useRoom } from "@/lib/useRoom";
+import { ROLES, ROLE_KEYS, preset, toArray, Counts } from "@/lib/roles";
+export default function GMRoom() {
+  const { code } = useParams<{ code: string }>(); const r = useRouter();
+  const { d, reload } = useRoom(code, true);
+  const [counts, setCounts] = useState<Counts | null>(null); const [err, setErr] = useState(""); const [confirm, setConfirm] = useState("");
+  const [url, setUrl] = useState("");
+  useEffect(() => { setUrl(location.origin + "/join/" + String(code).toUpperCase()); }, [code]);
+  const room = d.room, players: any[] = d.players || [], n = players.length;
+  const c: Counts = useMemo(() => counts || preset("classic", n), [counts, n]);
+  const total = ROLE_KEYS.reduce((s, k) => s + c[k], 0);
+  if (d.loading) return <div className="card">Memuat…</div>;
+  if (!room || room.gm_id !== d.uid) return <div className="card">Room tidak ditemukan atau kamu bukan GM-nya. <a href="/gm">Kembali</a></div>;
+  const call = async (fn: string, args: any = {}) => { setErr(""); const { error } = await sb.rpc(fn, { p_room: room.id, ...args }); if (error) setErr(errText(error)); await reload(); };
+  const kick = async (id: string) => { setErr(""); const { error } = await sb.rpc("kick_player", { p: id }); if (error) setErr(errText(error)); await reload(); };
+  const ph = room.phase, alive = players.filter((p) => p.alive);
+  const need = alive.filter((p) => ["wolf", "seer", "doctor"].includes(d.roles[p.id]?.role)).length;
+  const nm = (id: string) => players.find((p) => p.id === id)?.nickname || "?";
+  const setPreset = (m: any) => setCounts(preset(m, n));
+  const sure = (key: string, fn: () => void) => confirm === key ? (setConfirm(""), fn()) : setConfirm(key);
+  return (<>
+    <h1>{room.name}</h1><p className="sub">Kode <b>{room.code}</b> • {room.status} • fase <b>{ph}</b> • hari {room.day}</p>
+    {err && <div className="err">{err}</div>}
+    {ph === "lobby" && <div className="card" style={{ textAlign: "center" }}><h2>Undang pemain</h2>
+      <div className="qr">{url && <QRCodeSVG value={url} size={190} />}</div><p className="mu" style={{ wordBreak: "break-all" }}>{url}</p>
+      <button className="ghost" onClick={() => navigator.clipboard?.writeText(url)}>Salin link</button></div>}
+    <div className="card"><h2>Pemain ({n}) — hidup {alive.length}</h2>
+      {players.map((p) => <div key={p.id} className="row"><span className={p.alive ? "" : "dead"}>{p.nickname}{d.roles[p.id] ? ` — ${(ROLES as any)[d.roles[p.id].role].emoji} ${(ROLES as any)[d.roles[p.id].role].name}` : ""}{d.roles[p.id]?.opened ? " 👁" : ""}</span>
+        {ph === "lobby" && <button className="ghost sm" onClick={() => kick(p.id)}>Keluarkan</button>}</div>)}
+      {n === 0 && <div className="mu">Belum ada pemain.</div>}</div>
+    {ph === "lobby" && <div className="card"><h2>Komposisi role</h2>
+      <div>{(["beginner", "classic", "advanced"] as const).map((m) => <button key={m} className="ghost sm" onClick={() => setPreset(m)}>{m}</button>)}<span className="mu"> atau atur manual (Custom)</span></div>
+      {ROLE_KEYS.map((k) => <div key={k} className="row" style={{ margin: "6px 0" }}><span>{ROLES[k].emoji} {ROLES[k].name} <span className="mu">({ROLES[k].team})</span></span>
+        <span><button className="ghost sm" onClick={() => setCounts({ ...c, [k]: Math.max(0, c[k] - 1) })}>−</button> {c[k]} <button className="ghost sm" onClick={() => setCounts({ ...c, [k]: c[k] + 1 })}>+</button></span></div>)}
+      <div className={total === n && n >= 4 ? "mu" : "err"}>Total role {total} / pemain {n} (min. 4, min. 1 Werewolf)</div>
+      <button disabled={total !== n || n < 4 || c.wolf < 1} onClick={() => call("start_game", { p_roles: toArray(c) })}>🎲 Acak & Bagikan Role</button></div>}
+    {ph === "reveal" && <div className="card"><h2>Pembukaan kartu</h2><div className="mu">Dibuka: {Object.values(d.roles).filter((x: any) => x.opened).length}/{n} (👁 = sudah dilihat)</div>
+      <button onClick={() => call("start_night")}>🌙 Mulai Malam</button></div>}
+    {ph === "night" && <div className="card night"><h2>🌙 Malam {room.day}</h2><div className="mu">Aksi terkunci: {d.actions.filter((a: any) => a.day === room.day).length}/{need}</div>
+      {d.actions.filter((a: any) => a.day === room.day).map((a: any) => <div key={a.id} className="mu">{nm(a.player_id)} ({a.kind}) → {nm(a.target_id)}</div>)}
+      <button onClick={() => call("resolve_night")}>Tutup Malam & Proses</button></div>}
+    {ph === "day" && <div className="card"><h2>☀️ Diskusi</h2><button onClick={() => call("start_vote")}>🗳️ Mulai Voting</button></div>}
+    {ph === "vote" && <div className="card"><h2>🗳️ Voting</h2><div className="mu">Suara masuk: {d.votes.filter((v: any) => v.day === room.day).length}/{alive.length}</div>
+      {d.votes.filter((v: any) => v.day === room.day).map((v: any) => <div key={v.id} className="mu">{nm(v.voter_id)} → {nm(v.target_id)}</div>)}
+      <button onClick={() => call("close_vote")}>Tutup Voting & Eliminasi</button></div>}
+    {ph === "between" && <div className="card"><h2>Hari {room.day} berikutnya</h2><button onClick={() => call("start_night")}>🌙 Mulai Malam</button></div>}
+    {ph === "over" && <div className="card"><div className="big">🏆 {room.winner}</div></div>}
+    <div className="card"><h2>Log</h2>{[...d.events].reverse().map((e: any) => <div key={e.id} className="mu">Hari {e.day}: {e.text}</div>)}</div>
+    <div className="card"><h2>Kontrol</h2>
+      {ph !== "lobby" && ph !== "over" && <button className="ghost" onClick={() => sure("end", () => call("end_game", { p_winner: "dihentikan GM" }))}>{confirm === "end" ? "Yakin? Tekan lagi" : "Akhiri game"}</button>}
+      {ph !== "lobby" && <button className="ghost" onClick={() => sure("reset", () => call("reset_room"))}>{confirm === "reset" ? "Yakin? Tekan lagi" : "Main lagi (reset, pemain tetap)"}</button>}
+      <button className="ghost" onClick={() => sure("close", async () => { await call("close_room"); r.push("/gm"); })}>{confirm === "close" ? "Yakin? Tekan lagi" : "Hapus room"}</button>
+      <a className="btn ghost" href="/gm">Semua room</a></div>
+  </>);
+}

@@ -1,0 +1,28 @@
+# 🐺 Werewolf Night
+
+Next.js + Supabase. Semua logika game & keamanan ada di database (`supabase/migrations`), bukan di browser.
+
+## Deploy (± 10 menit, tanpa coding)
+**A. Supabase** (supabase.com, free tier)
+1. New project. Tunggu selesai.
+2. SQL Editor → tempel isi `supabase/migrations/0001_init.sql` → Run. Lalu `0002_ui_support.sql` → Run.
+3. Authentication → Sign In / Providers → aktifkan **Allow anonymous sign-ins**. Di Email provider matikan **Confirm email** (agar GM bisa langsung login).
+4. Project Settings → API → salin **Project URL** dan **anon public key**.
+
+**B. Vercel** (vercel.com, free tier)
+1. Upload folder ini ke GitHub, lalu Vercel → Add New → Project → pilih repo.
+2. Environment Variables: `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` (lihat `.env.example`).
+3. Deploy. Buka URL-nya → "Aku Game Master" → Daftar → Buat room → bagikan QR.
+
+Jangan pernah memakai *service_role* key di frontend.
+
+## Cara main
+GM buat room → pemain scan QR & isi nickname → GM atur komposisi → Acak & Bagikan → pemain tekan "Buka Kartu Saya" → GM: Mulai Malam → Tutup Malam & Proses → Mulai Voting → Tutup Voting → ulangi.
+
+## Tes
+`sh supabase/tests/run.sh` (butuh Postgres lokal; superuser) — menguji RLS, RPC, aksi malam, voting, kondisi menang.
+Menambah role: tambah ke `check` di `player_roles` + logika di `submit_action`/`resolve_night` (SQL) + `lib/roles.ts`.
+
+## Batasan saat ini
+Belum ada: QR pribadi per pemain (kartu dibuka lewat sesi login anonim di HP-nya), Witch/Hunter/Cupid/dll, timer diskusi, audio, cetak QR, mode demo, riwayat antar-game, rate limiting.
+Pemain yang ganti HP/hapus data browser kehilangan sesi anonim dan tidak bisa masuk lagi ke player yang sama.
