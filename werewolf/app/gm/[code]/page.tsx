@@ -5,6 +5,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { sb, errText } from "@/lib/supabase";
 import { useRoom } from "@/lib/useRoom";
 import { ROLES, ROLE_KEYS, preset, toArray, Counts } from "@/lib/roles";
+import Atmosphere from "@/components/Atmosphere";
+import Timer from "@/components/Timer";
 export default function GMRoom() {
   const { code } = useParams<{ code: string }>(); const r = useRouter();
   const { d, reload } = useRoom(code, true);
@@ -23,7 +25,9 @@ export default function GMRoom() {
   const nm = (id: string) => players.find((p) => p.id === id)?.nickname || "?";
   const setPreset = (m: any) => setCounts(preset(m, n));
   const sure = (key: string, fn: () => void) => confirm === key ? (setConfirm(""), fn()) : setConfirm(key);
+  const timerBox = ["night", "day", "vote"].includes(ph) ? (<div><Timer endsAt={room.phase_ends_at} sound={false} /><div>{[30, 60, 120, 300].map((x) => <button key={x} className="ghost sm" onClick={() => call("set_timer", { p_seconds: x })}>⏱ {x >= 60 ? x / 60 + " mnt" : x + " dtk"}</button>)}<button className="ghost sm" onClick={() => call("set_timer", { p_seconds: 0 })}>Stop</button></div></div>) : null;
   return (<>
+    <Atmosphere phase={ph} />
     <h1>{room.name}</h1><p className="sub">Kode <b>{room.code}</b> • {room.status} • fase <b>{ph}</b> • hari {room.day}</p>
     {err && <div className="err">{err}</div>}
     {ph === "lobby" && <div className="card" style={{ textAlign: "center" }}><h2>Undang pemain</h2>
@@ -41,11 +45,11 @@ export default function GMRoom() {
       <button disabled={total !== n || n < 4 || c.wolf < 1} onClick={() => call("start_game", { p_roles: toArray(c) })}>🎲 Acak & Bagikan Role</button></div>}
     {ph === "reveal" && <div className="card"><h2>Pembukaan kartu</h2><div className="mu">Dibuka: {Object.values(d.roles).filter((x: any) => x.opened).length}/{n} (👁 = sudah dilihat)</div>
       <button onClick={() => call("start_night")}>🌙 Mulai Malam</button></div>}
-    {ph === "night" && <div className="card night"><h2>🌙 Malam {room.day}</h2><div className="mu">Aksi terkunci: {d.actions.filter((a: any) => a.day === room.day).length}/{need}</div>
+    {ph === "night" && <div className="card night"><h2>🌙 Malam {room.day}</h2>{timerBox}<div className="mu">Aksi terkunci: {d.actions.filter((a: any) => a.day === room.day).length}/{need}</div>
       {d.actions.filter((a: any) => a.day === room.day).map((a: any) => <div key={a.id} className="mu">{nm(a.player_id)} ({a.kind}) → {nm(a.target_id)}</div>)}
       <button onClick={() => call("resolve_night")}>Tutup Malam & Proses</button></div>}
-    {ph === "day" && <div className="card"><h2>☀️ Diskusi</h2><button onClick={() => call("start_vote")}>🗳️ Mulai Voting</button></div>}
-    {ph === "vote" && <div className="card"><h2>🗳️ Voting</h2><div className="mu">Suara masuk: {d.votes.filter((v: any) => v.day === room.day).length}/{alive.length}</div>
+    {ph === "day" && <div className="card"><h2>☀️ Diskusi</h2>{timerBox}<button onClick={() => call("start_vote")}>🗳️ Mulai Voting</button></div>}
+    {ph === "vote" && <div className="card"><h2>🗳️ Voting</h2>{timerBox}<div className="mu">Suara masuk: {d.votes.filter((v: any) => v.day === room.day).length}/{alive.length}</div>
       {d.votes.filter((v: any) => v.day === room.day).map((v: any) => <div key={v.id} className="mu">{nm(v.voter_id)} → {nm(v.target_id)}</div>)}
       <button onClick={() => call("close_vote")}>Tutup Voting & Eliminasi</button></div>}
     {ph === "between" && <div className="card"><h2>Hari {room.day} berikutnya</h2><button onClick={() => call("start_night")}>🌙 Mulai Malam</button></div>}

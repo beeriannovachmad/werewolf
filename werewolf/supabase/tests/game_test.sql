@@ -67,8 +67,10 @@ begin
  -- 6 vote 1: everyone votes jester except jester votes wolf => jester out => jester wins
  perform pg_temp.as_user(gm,false); perform start_vote(rid);
  perform pg_temp.as_user((select user_id::text from players where id=wolf),true);
+ assert has_acted(rid)=false,'wolf who acted at night must still be able to vote (has_acted must be false in vote phase)';
  perform pg_temp.expect_fail(format($q$select submit_vote(%L,%L)$q$,rid,wolf),'cannot vote self');
  perform submit_vote(rid,jes);
+ assert has_acted(rid)=true,'has_acted true after voting';
  perform pg_temp.expect_fail(format($q$select submit_vote(%L,%L)$q$,rid,vil),'cannot vote twice');
  perform pg_temp.as_user((select user_id::text from players where id=seer),true); perform submit_vote(rid,jes);
  perform pg_temp.as_user((select user_id::text from players where id=doc),true); perform submit_vote(rid,jes);
@@ -107,5 +109,20 @@ begin
  perform pg_temp.as_user(rec.user_id::text,true); select count(*) into n from wolf_team(rid); assert n=0,'villager sees no wolves';
  assert has_acted(rid)=false,'has_acted false for villager';
  reset role; raise notice 'ok: 0002 features';
+
+ -- 10 timer (0004)
+ perform pg_temp.as_user(gm,false); perform reset_room(rid);
+ perform pg_temp.expect_fail(format($q$select set_timer(%L,60)$q$,rid),'timer not allowed in lobby');
+ perform start_game(rid, array['wolf','seer','doctor','villager','jester']); perform start_night(rid);
+ perform pg_temp.as_user(ps[1],true); perform pg_temp.expect_fail(format($q$select set_timer(%L,60)$q$,rid),'player cannot set timer');
+ perform pg_temp.as_user(gm,false); perform set_timer(rid,60);
+ reset role; assert (select phase_ends_at from rooms where id=rid) > now()+interval '50 seconds','timer set';
+ perform pg_temp.as_user(gm,false); perform resolve_night(rid);
+ reset role; assert (select phase_ends_at from rooms where id=rid) is null,'timer cleared on phase change';
+ perform pg_temp.as_user(gm,false); perform set_timer(rid,99999);
+ reset role; assert (select phase_ends_at from rooms where id=rid) < now()+interval '31 minutes','timer capped at 30 min';
+ perform pg_temp.as_user(gm,false); perform set_timer(rid,0);
+ reset role; assert (select phase_ends_at from rooms where id=rid) is null,'timer stopped';
+ raise notice 'ok: timer';
  raise notice 'ALL TESTS PASSED';
 end $$;
