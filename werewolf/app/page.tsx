@@ -3,10 +3,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { configured } from "@/lib/supabase";
+import Atmosphere from "@/components/Atmosphere";
 export default function Home() {
   const [code, setCode] = useState(""); const r = useRouter();
   return (<>
-    <h1>🐺 WEREWOLF NIGHT</h1><p className="sub">Desa tertidur. Serigala terjaga.</p>
+    <Atmosphere phase="night" />
+    <div className="hero"><div className="orn">✦ ✦ ✦</div><h1>Werewolf<br />Night</h1><p className="sub">Desa tertidur. Serigala terjaga.</p></div>
     {!configured && <div className="card err">Supabase belum dikonfigurasi. Isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY (lihat README).</div>}
     <div className="card"><h2>Gabung permainan</h2>
       <input placeholder="Kode room (mis. K7P2Q)" value={code} maxLength={5} onChange={(e) => setCode(e.target.value.toUpperCase())} />

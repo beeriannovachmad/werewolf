@@ -5,7 +5,7 @@ Next.js + Supabase. Semua logika game & keamanan ada di database (`supabase/migr
 ## Deploy (± 10 menit, tanpa coding)
 **A. Supabase** (supabase.com, free tier)
 1. New project. Tunggu selesai.
-2. SQL Editor → tempel isi `supabase/migrations/0001_init.sql` → Run. Lalu `0002_ui_support.sql`, `0003_fix_has_acted.sql`, `0004_timer.sql` (berurutan) → Run masing-masing.
+2. SQL Editor → tempel isi `supabase/migrations/0001_init.sql` → Run. Lalu `0002_ui_support.sql`, `0003_fix_has_acted.sql`, `0004_timer.sql`, `0005_witch_hunter.sql`, `0006_recovery.sql` (berurutan) → Run masing-masing.
 3. Authentication → Sign In / Providers → aktifkan **Allow anonymous sign-ins**. Di Email provider matikan **Confirm email** (agar GM bisa langsung login).
 4. Project Settings → API → salin **Project URL** dan **anon public key**.
 
@@ -26,3 +26,6 @@ Menambah role: tambah ke `check` di `player_roles` + logika di `submit_action`/`
 ## Batasan saat ini
 Belum ada: QR pribadi per pemain (kartu dibuka lewat sesi login anonim di HP-nya), Witch/Hunter/Cupid/dll, timer diskusi, audio, cetak QR, mode demo, riwayat antar-game, rate limiting.
 Pemain yang ganti HP/hapus data browser kehilangan sesi anonim dan tidak bisa masuk lagi ke player yang sama.
+
+## Pemulihan akses pemain
+Tiap pemain punya link/QR pemulihan rahasia (kartu "🔑 Link pemulihan akses" di layar pemain; GM bisa lihat/ganti token per pemain dan cetak semua QR). Membuka `/rejoin/<token>` di perangkat baru memindahkan kursi ke perangkat itu dan menutup akses perangkat lama.

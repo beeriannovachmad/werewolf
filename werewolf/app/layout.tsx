@@ -1,3 +1,8 @@
+import "@fontsource/cinzel/600.css";
+import "@fontsource/cinzel/700.css";
+import "@fontsource/crimson-pro/400.css";
+import "@fontsource/crimson-pro/400-italic.css";
+import "@fontsource/crimson-pro/600.css";
 import "./globals.css";
 import MuteBtn from "@/components/MuteBtn";
 export const metadata = { title: "Werewolf Night", description: "Werewolf multiplayer untuk teman-teman" };

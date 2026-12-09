@@ -53,3 +53,33 @@ button:active:not(:disabled){transform:scale(.97)}button.ghost,.btn.ghost{backgr
 .night.card,.card.night{background:rgba(12,17,45,.85);border-color:#2a3470}
 .hint{font-size:.92rem;color:var(--mu);text-align:center}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== v3: typography, ornate frames, forest ===== */
+:root{--font-title:"Cinzel",Georgia,serif;--font-body:"Crimson Pro",Georgia,serif;--t1:#f5e2a8;--t2:#c9a24b;--t3:#8a6a22;--forest:#0a0706}
+[data-theme=night]{--t1:#ffffff;--t2:#a9bcff;--t3:#5b6dc9;--forest:#060916}[data-theme=day]{--t1:#7a3f08;--t2:#8a5a12;--t3:#a0691a;--forest:#4f2c14}
+body{font-family:var(--font-body);font-size:19px;line-height:1.45}
+h1,h2,.big,.tnum,button,.btn,summary{font-family:var(--font-title)}
+h1{font-weight:700;letter-spacing:.16em;text-transform:uppercase;background:linear-gradient(180deg,var(--t1),var(--t2) 55%,var(--t3));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 14px var(--glow));margin:14px 0 4px}
+.sub{font-style:italic;font-size:1.05rem}
+h2{font-weight:600;font-size:.95rem;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.card{position:relative;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.card::before{content:"";position:absolute;inset:5px;border:1px solid var(--line);border-radius:8px;opacity:.55;pointer-events:none}
+button,.btn{font-weight:600;letter-spacing:.07em;font-size:.92rem;text-transform:uppercase;background-image:linear-gradient(rgba(255,255,255,.2),rgba(0,0,0,.2));background-color:var(--btn);box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25);border:1px solid rgba(0,0,0,.35)}
+button.ghost,.btn.ghost{background-image:linear-gradient(rgba(255,255,255,.07),rgba(0,0,0,.1));background-color:var(--btn2);border:1px solid var(--line)}
+button.sm{font-size:.78rem;padding:8px 12px}
+.big{font-weight:700;letter-spacing:.08em}input{font-family:var(--font-body)}
+.chip{font-family:var(--font-body)}
+.forest{position:absolute;left:0;right:0;bottom:0;height:120px;background:var(--forest);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='100' viewBox='0 0 240 100'%3E%3Cdefs%3E%3Cpath id='t' d='M30 8L44 38H36L50 64H40L56 92H4L20 64H10L24 38H16Z M27 92h6v8h-6z'/%3E%3C/defs%3E%3Cuse href='%23t'/%3E%3Cuse href='%23t' transform='translate(90 22) scale(.78)'/%3E%3Cuse href='%23t' transform='translate(150 -6) scale(1.08)'/%3E%3Cuse href='%23t' transform='translate(205 30) scale(.62)'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='100' viewBox='0 0 240 100'%3E%3Cdefs%3E%3Cpath id='t' d='M30 8L44 38H36L50 64H40L56 92H4L20 64H10L24 38H16Z M27 92h6v8h-6z'/%3E%3C/defs%3E%3Cuse href='%23t'/%3E%3Cuse href='%23t' transform='translate(90 22) scale(.78)'/%3E%3Cuse href='%23t' transform='translate(150 -6) scale(1.08)'/%3E%3Cuse href='%23t' transform='translate(205 30) scale(.62)'/%3E%3C/svg%3E");-webkit-mask-repeat:repeat-x;mask-repeat:repeat-x;-webkit-mask-size:auto 100%;mask-size:auto 100%;-webkit-mask-position:bottom;mask-position:bottom}
+.sky .fog{bottom:60px}
+.hero{text-align:center;margin:18px 0 6px}.orn{color:var(--t2);letter-spacing:.6em;font-size:.8rem;margin:2px 0 10px;text-align:center}
+.hero h1{font-size:clamp(2.1rem,10vw,3.2rem);line-height:1.05}
+details.card summary{cursor:pointer;font-size:.9rem;letter-spacing:.08em}
+.qr{background:#fff;padding:10px;border-radius:10px;display:inline-block}
+.printSheet{display:none}
+@media print{
+  body *{visibility:hidden}.printSheet,.printSheet *{visibility:visible}
+  .printSheet{display:grid;position:absolute;left:0;top:0;width:100%;grid-template-columns:1fr 1fr;gap:14px;padding:10mm;color:#000;background:#fff;font-family:Georgia,serif}
+  .pc{border:1.5px solid #000;border-radius:8px;padding:12px;text-align:center;break-inside:avoid}.pc b{font-size:1.3rem}.pc small{display:block;margin-top:6px;font-size:.72rem}
+  .sky,.muteBtn{display:none!important}
+}

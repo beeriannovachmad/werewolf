@@ -5,6 +5,11 @@ create function pg_temp.expect_fail(q text, why text) returns void language plpg
 begin begin execute q; raise exception 'SHOULD HAVE FAILED: %', why; exception when others then
   if sqlerrm like 'SHOULD HAVE FAILED%' then raise; end if; raise notice 'ok (blocked): % -> %', why, sqlerrm; end; end $$;
 grant all on ctx to authenticated; grant execute on function pg_temp.as_user, pg_temp.expect_fail to public;
+create function pg_temp.u(r uuid, ro text, k int default 0) returns text language sql security definer as $$
+  select p.user_id::text from players p join player_roles pr on pr.player_id=p.id where p.room_id=r and pr.role=ro order by p.nickname offset k limit 1 $$;
+create function pg_temp.pid(r uuid, ro text, k int default 0) returns uuid language sql security definer as $$
+  select p.id from players p join player_roles pr on pr.player_id=p.id where p.room_id=r and pr.role=ro order by p.nickname offset k limit 1 $$;
+grant execute on function pg_temp.u, pg_temp.pid to public;
 do $$
 declare gm text:='00000000-0000-0000-0000-0000000000a0'; ps text[]:=array[
  '00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000b3',
@@ -124,5 +129,86 @@ begin
  perform pg_temp.as_user(gm,false); perform set_timer(rid,0);
  reset role; assert (select phase_ends_at from rooms where id=rid) is null,'timer stopped';
  raise notice 'ok: timer';
+
+ -- 11a hunter dies at night; win check is deferred until the shot (even though wolves reach parity)
+ perform pg_temp.as_user(gm,false); perform reset_room(rid);
+ perform pg_temp.expect_fail(format($q$select start_game(%L,array['wolf','hunter','hunter','seer','villager'])$q$,rid),'only one hunter');
+ perform start_game(rid, array['wolf','witch','hunter','seer','villager']); perform start_night(rid);
+ reset role; wolf:=pg_temp.pid(rid,'wolf'); jes:=pg_temp.pid(rid,'hunter'); doc:=pg_temp.pid(rid,'witch'); vil:=pg_temp.pid(rid,'villager');
+ perform pg_temp.as_user(pg_temp.u(rid,'wolf'),true); perform submit_action(rid,jes);
+ perform pg_temp.as_user(gm,false); perform resolve_night(rid);
+ reset role; assert (select phase from rooms where id=rid)='hunter','phase hunter'; assert (select hunter_id from rooms where id=rid)=jes,'hunter_id set';
+ perform pg_temp.as_user(pg_temp.u(rid,'wolf'),true); perform pg_temp.expect_fail(format($q$select hunter_shoot(%L,%L)$q$,rid,doc),'non-hunter cannot shoot');
+ perform pg_temp.as_user(pg_temp.u(rid,'witch'),true); perform pg_temp.expect_fail(format($q$select start_vote(%L)$q$,rid),'no phase moves during hunter phase');
+ perform pg_temp.as_user(pg_temp.u(rid,'hunter'),true); perform pg_temp.expect_fail(format($q$select hunter_shoot(%L,%L)$q$,rid,jes),'hunter cannot shoot self');
+ perform hunter_shoot(rid,wolf);
+ reset role; assert (select winner from rooms where id=rid)='villagers','hunter shot last wolf => villagers win';
+ raise notice 'ok: hunter dies at night and shoots';
+ -- 11b witch: view, heal, once-only potions, poison
+ perform pg_temp.as_user(gm,false); perform reset_room(rid); perform start_game(rid, array['wolf','wolf','witch','hunter','villager']); perform start_night(rid);
+ reset role; vil:=pg_temp.pid(rid,'villager'); doc:=pg_temp.pid(rid,'witch'); wolf:=pg_temp.pid(rid,'wolf',0); jes:=pg_temp.pid(rid,'hunter');
+ perform pg_temp.as_user(pg_temp.u(rid,'wolf',0),true); perform submit_action(rid,vil);
+ perform pg_temp.as_user(pg_temp.u(rid,'wolf',1),true); perform submit_action(rid,vil);
+ perform pg_temp.as_user(pg_temp.u(rid,'villager'),true); perform pg_temp.expect_fail(format($q$select witch_action(%L,'heal',%L)$q$,rid,vil),'villager cannot use witch_action');
+ select count(*) into n from witch_view(rid); assert n=0,'non-witch gets no witch_view';
+ perform pg_temp.as_user(pg_temp.u(rid,'witch'),true);
+ assert (select victim from witch_view(rid))=(select nickname from players where id=vil),'witch sees victim';
+ perform witch_action(rid,'heal',null);
+ perform pg_temp.expect_fail(format($q$select witch_action(%L,'poison',%L)$q$,rid,wolf),'max one potion per night');
+ perform pg_temp.as_user(gm,false); perform resolve_night(rid);
+ reset role; assert (select alive from players where id=vil),'heal saved villager'; assert (select phase from rooms where id=rid)='day','day after heal';
+ perform pg_temp.as_user(gm,false); perform start_vote(rid); perform close_vote(rid); perform start_night(rid);
+ perform pg_temp.as_user(pg_temp.u(rid,'witch'),true);
+ assert (select heal_left from witch_view(rid))=false,'heal used'; assert (select poison_left from witch_view(rid))=true,'poison left';
+ perform pg_temp.expect_fail(format($q$select witch_action(%L,'heal',%L)$q$,rid,vil),'heal potion only once');
+ perform pg_temp.expect_fail(format($q$select witch_action(%L,'poison',%L)$q$,rid,doc),'cannot poison self');
+ perform witch_action(rid,'poison',wolf);
+ perform pg_temp.as_user(gm,false); perform resolve_night(rid);
+ reset role; assert not (select alive from players where id=wolf),'poison killed wolf'; assert (select phase from rooms where id=rid)='day','game continues (1 wolf vs 3)';
+ raise notice 'ok: witch view/heal/poison/once-only';
+ -- 11c hunter voted out in the day, shoots last wolf
+ perform pg_temp.as_user(gm,false); perform start_vote(rid);
+ perform pg_temp.as_user(pg_temp.u(rid,'wolf',1),true); perform submit_vote(rid,jes);
+ perform pg_temp.as_user(pg_temp.u(rid,'witch'),true); perform submit_vote(rid,jes);
+ perform pg_temp.as_user(pg_temp.u(rid,'villager'),true); perform submit_vote(rid,jes);
+ perform pg_temp.as_user(pg_temp.u(rid,'hunter'),true); perform submit_vote(rid,vil);
+ perform pg_temp.as_user(gm,false); perform close_vote(rid);
+ reset role; assert (select phase from rooms where id=rid)='hunter','voted-out hunter => hunter phase'; assert (select after_phase from rooms where id=rid)='between','returns to between';
+ perform pg_temp.as_user(pg_temp.u(rid,'hunter'),true); perform hunter_shoot(rid,pg_temp.pid(rid,'wolf',1));
+ reset role; assert (select winner from rooms where id=rid)='villagers','villagers win after vote-hunter shot';
+ raise notice 'ok: hunter voted out';
+ -- 11d deferred win: hunter dies, wolves at parity, GM skips shot => wolves win only then
+ perform pg_temp.as_user(gm,false); perform reset_room(rid); perform start_game(rid, array['wolf','wolf','hunter','villager','seer']); perform start_night(rid);
+ reset role; jes:=pg_temp.pid(rid,'hunter');
+ perform pg_temp.as_user(pg_temp.u(rid,'wolf',0),true); perform submit_action(rid,jes);
+ perform pg_temp.as_user(gm,false); perform resolve_night(rid);
+ reset role; assert (select phase from rooms where id=rid)='hunter','parity reached but game waits for shot';
+ perform pg_temp.as_user(pg_temp.u(rid,'seer'),true); perform pg_temp.expect_fail(format($q$select hunter_skip(%L)$q$,rid),'player cannot skip');
+ perform pg_temp.as_user(gm,false); perform hunter_skip(rid);
+ reset role; assert (select winner from rooms where id=rid)='werewolves','skip => deferred parity win';
+ raise notice 'ok: deferred win';
+
+ -- 12 recovery tokens (0006)
+ perform pg_temp.as_user(gm,false); select count(*) into n from player_tokens; assert n=5,'GM sees all 5 tokens, saw '||n;
+ perform pg_temp.as_user(ps[1],true); select count(*) into n from player_tokens; assert n=1,'player sees only own token';
+ perform pg_temp.as_user('00000000-0000-0000-0000-0000000000c1',true); select count(*) into n from player_tokens; assert n=0,'outsider sees no tokens';
+ perform pg_temp.expect_fail($q$insert into player_tokens(player_id,room_id,token) select id,room_id,'x' from players limit 1$q$,'client cannot write tokens');
+ perform pg_temp.as_user(ps[1],true); select token into info from player_tokens;
+ perform pg_temp.as_user('00000000-0000-0000-0000-0000000000d1',true);
+ perform pg_temp.expect_fail($q$select claim_player('nope')$q$,'bad token');
+ perform claim_player(upper(info));
+ select count(*) into n from players where user_id='00000000-0000-0000-0000-0000000000d1'::uuid; assert n=1,'seat moved to new device';
+ perform pg_temp.as_user(ps[1],true); select count(*) into n from rooms; assert n=0,'old session lost access';
+ select count(*) into n from player_tokens; assert n=0,'old session cannot read token';
+ perform pg_temp.as_user(ps[2],true); select token into w from player_tokens;
+ perform pg_temp.as_user(ps[3],true); select token into info from player_tokens;
+ perform pg_temp.as_user(ps[2],true); perform pg_temp.expect_fail(format($q$select claim_player(%L)$q$,info),'member cannot claim another seat');
+ perform pg_temp.as_user(gm,false); perform pg_temp.expect_fail(format($q$select claim_player(%L)$q$,info),'GM cannot claim a seat');
+ perform pg_temp.as_user(ps[4],true); perform pg_temp.expect_fail(format($q$select regen_token(%L)$q$,(select id from players where user_id=ps[3]::uuid and room_id=rid)),'player cannot regen');
+ perform pg_temp.as_user(gm,false); perform regen_token((select id from players where user_id=ps[3]::uuid and room_id=rid));
+ perform pg_temp.as_user('00000000-0000-0000-0000-0000000000e1',true); perform pg_temp.expect_fail(format($q$select claim_player(%L)$q$,info),'old token invalid after regen');
+ perform pg_temp.as_user(gm,false); select token into w from player_tokens where player_id=(select id from players where user_id=ps[3]::uuid and room_id=rid);
+ perform pg_temp.as_user('00000000-0000-0000-0000-0000000000e1',true); perform claim_player(w);
+ raise notice 'ok: recovery tokens';
  raise notice 'ALL TESTS PASSED';
 end $$;
