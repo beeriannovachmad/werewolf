@@ -89,3 +89,24 @@ details.card summary{cursor:pointer;font-size:.9rem;letter-spacing:.08em}
 .guide h2{margin-top:6px}.guide p,.guide li{margin:6px 0}.guide ul,.guide ol{padding-left:22px;margin:6px 0}
 .rolecard{border-left:4px solid var(--rc,var(--gold));padding-left:12px;margin:12px 0}.rolecard b{font-family:var(--font-title);letter-spacing:.05em}
 .guide table{width:100%;border-collapse:collapse;font-size:.95rem}.guide td,.guide th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+
+/* ===== v4: living atmosphere, effects ===== */
+.ambient{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.overlay{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.5))}
+.sky.tension .vignette{background:radial-gradient(ellipse at center,transparent 42%,rgba(130,0,0,.65));animation:beat .83s ease-in-out infinite}
+@keyframes beat{0%,100%{opacity:.55}12%{opacity:1}24%{opacity:.6}36%{opacity:.95}}
+.sky.tension .orb{background:radial-gradient(circle at 35% 35%,#ff9a8a,#8a1c14);box-shadow:0 0 60px 18px rgba(200,40,30,.5)}
+.rays{position:absolute;top:-25%;right:-15%;width:95%;height:95%;pointer-events:none;background:conic-gradient(from 190deg at 82% 12%,transparent 0 8deg,rgba(255,240,180,.2) 13deg,transparent 21deg 38deg,rgba(255,240,180,.15) 45deg,transparent 53deg 70deg,rgba(255,240,180,.12) 76deg,transparent 84deg);animation:sway 30s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
+.lightning{position:absolute;inset:0;background:#d6e4ff;opacity:0;pointer-events:none}.lightning.on{animation:flash .8s ease-out}
+@keyframes flash{0%{opacity:0}5%{opacity:.8}11%{opacity:.08}19%{opacity:.65}100%{opacity:0}}
+.orb{animation:bob 14s ease-in-out infinite}@keyframes bob{50%{transform:translateY(8px)}}
+body.shake main{animation:shake .6s}@keyframes shake{0%,100%{transform:none}15%{transform:translate(-7px,3px) rotate(-.4deg)}30%{transform:translate(6px,-4px) rotate(.4deg)}45%{transform:translate(-5px,2px)}60%{transform:translate(4px,-2px)}80%{transform:translate(-2px,1px)}}
+.deathFlash{position:fixed;inset:0;z-index:55;display:grid;place-content:center;text-align:center;pointer-events:none;background:radial-gradient(circle,rgba(110,0,0,.55),rgba(0,0,0,.85));animation:dflash 2.6s ease both;padding:20px}
+.deathFlash .skull{font-size:5rem;animation:skull 2.6s ease both}.deathFlash p{color:#fff;font-family:var(--font-title);font-size:1.25rem;letter-spacing:.06em;text-shadow:0 0 18px #000;max-width:480px}
+@keyframes dflash{0%{opacity:0}12%,72%{opacity:1}100%{opacity:0}}@keyframes skull{0%{transform:scale(.4) rotate(-12deg)}18%{transform:scale(1.15) rotate(4deg)}30%,100%{transform:scale(1)}}
+.banner b{animation:bnText 2.2s ease both;letter-spacing:.12em}@keyframes bnText{from{letter-spacing:.5em;filter:blur(8px)}35%{filter:blur(0)}}
+.ctl{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:60;display:flex;gap:6px}.ctl .muteBtn{position:static}
+@media print{.ctl,.overlay{display:none!important}}
+@media (prefers-reduced-motion:reduce){.lightning,.deathFlash .skull{animation:none!important}}

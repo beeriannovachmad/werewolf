@@ -29,3 +29,6 @@ Pemain yang ganti HP/hapus data browser kehilangan sesi anonim dan tidak bisa ma
 
 ## Pemulihan akses pemain
 Tiap pemain punya link/QR pemulihan rahasia (kartu "🔑 Link pemulihan akses" di layar pemain; GM bisa lihat/ganti token per pemain dan cetak semua QR). Membuka `/rejoin/<token>` di perangkat baru memindahkan kursi ke perangkat itu dan menutup akses perangkat lama.
+
+## Suara & efek
+Musik latar dan efek suara dibuat langsung di browser (WebAudio, tanpa file audio): angin, jangkrik, burung, lolongan, detak jantung, petir. Suara baru mulai setelah layar disentuh pertama kali (aturan browser). Tombol 🎵 (musik) dan 🔊 (efek) di pojok kanan atas, tersimpan per perangkat. Efek visual otomatis mati bila perangkat memakai "reduce motion".

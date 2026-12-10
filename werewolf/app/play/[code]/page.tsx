@@ -10,7 +10,9 @@ import Atmosphere from "@/components/Atmosphere";
 import Timer from "@/components/Timer";
 import FlipCard from "@/components/FlipCard";
 import RecoveryCard from "@/components/RecoveryCard";
-const BANNER: any = { night: ["🌙 Malam tiba…", "night", [120, 80, 120]], day: ["☀️ Pagi datang", "day", [80, 60, 80]], vote: ["🗳️ Saatnya voting", "vote", [200]], hunter: ["🏹 Sang Hunter membidik…", "vote", [150, 80, 150]], over: ["🏆 Game selesai", "over", [100, 60, 100, 60, 300]] };
+import Effects from "@/components/Effects";
+import { emit } from "@/lib/fx";
+const BANNER: any = { night: ["🌙 Malam tiba…", "night", [120, 80, 120]], day: ["☀️ Pagi datang", "day", [80, 60, 80]], vote: ["🗳️ Saatnya voting", "vote", [200]], hunter: ["🏹 Sang Hunter membidik…", "vote", [150, 80, 150]], over: ["🏆 Game selesai", "", [100, 60, 100, 60, 300]] };
 const Chip = ({ p, me }: { p: any; me?: boolean }) => (<span className={"chip " + (p.alive ? "" : "dead ") + (me ? "me" : "")}><span className="av">{p.nickname[0]?.toUpperCase()}</span>{p.is_bot ? "🤖 " : ""}{p.nickname}</span>);
 export default function Play() {
   const { code } = useParams<{ code: string }>();
@@ -21,7 +23,7 @@ export default function Play() {
   useEffect(() => { if (room?.phase === "lobby") setOpen(false); }, [room?.phase]);
   useEffect(() => {
     const ph = room?.phase; if (!ph) return;
-    if (prev.current && prev.current !== ph && BANNER[ph]) { setBanner(BANNER[ph][0]); sfx(BANNER[ph][1]); buzz(BANNER[ph][2]); setTimeout(() => setBanner(null), 2200); }
+    if (prev.current && prev.current !== ph && BANNER[ph]) { setBanner(BANNER[ph][0]); sfx(BANNER[ph][1]); buzz(BANNER[ph][2]); if (ph === "night") setTimeout(() => sfx("howl"), 1500); setTimeout(() => setBanner(null), 2200); }
     prev.current = ph;
   }, [room?.phase]);
   if (d.loading) return <div className="card">Memuat…</div>;
@@ -31,11 +33,12 @@ export default function Play() {
   const witchAct = async (kind: string, target: string | null) => { setErr(""); const { error } = await sb.rpc("witch_action", { p_room: room.id, p_kind: kind, p_target: target }); if (error) setErr(errText(error)); reload(); };
   const others = (d.players as any[]).filter((p) => p.alive && p.id !== me.id);
   const act = async (fn: string, target: string) => { setErr(""); const { error } = await sb.rpc(fn, { p_room: room.id, p_target: target }); if (error) setErr(errText(error)); reload(); };
-  const toggle = async () => { const n = !open; setOpen(n); if (n) { buzz(40); await sb.rpc("mark_opened"); } };
+  const toggle = async () => { const n = !open; setOpen(n); if (n) { buzz(40); sfx("reveal"); emit("ww-burst", { x: window.innerWidth / 2, y: window.innerHeight * 0.42, color: R?.color }); await sb.rpc("mark_opened"); } };
   const last = [...(d.events as any[])].reverse().slice(0, 6);
   const timed = ["night", "day", "vote"].includes(room.phase);
   return (<>
     <Atmosphere phase={room.phase} />
+    <Effects events={d.events || []} phase={room.phase} winner={room.winner} />
     {banner && <div className="banner"><b>{banner}</b></div>}
     <h1>{room.name}</h1><p className="sub">{me.nickname} • Hari {room.day} • {me.alive ? "Hidup" : "Tereliminasi 💀"}</p>
     {err && <div className="err">{err}</div>}
