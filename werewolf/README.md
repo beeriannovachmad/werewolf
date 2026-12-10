@@ -41,3 +41,6 @@ Aplikasi bisa dipasang (Chrome desktop/Android: ikon pasang di address bar atau 
 
 ## Monitor / TV
 Buka `/tv/KODE` (atau tombol "📺 Buka Monitor" di panel GM) di TV/monitor. Menampilkan QR gabung, daftar pemain, malam/pagi/voting/hasil, pengumuman gugur, timer, dan pembukaan semua peran di akhir, lengkap dengan musik & efek suara. Hanya informasi publik (fungsi `tv_state`): peran, aksi malam, dan siapa memilih siapa tidak pernah dikirim ke monitor. Data diambil lewat polling tiap 1,5 detik.
+
+## Narator di monitor
+Monitor menampilkan subtitle narasi dan (opsional) membacakannya dengan suara bawaan browser (Web Speech API, bahasa Indonesia bila tersedia di perangkat). Naskah (`lib/tvScript.ts`) sengaja tidak menyebut peran apa pun saat malam/voting/pembagian kartu; peran hanya disebut untuk pemain yang sudah gugur. Musik latar mengecil otomatis saat narator bicara. Pengaturan (suara ON/OFF, subtitle, kecepatan, pilihan suara) ada di tombol "⚙ Narator" pada monitor dan tersimpan di perangkat itu.

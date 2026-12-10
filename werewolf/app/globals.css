@@ -160,3 +160,14 @@ body.tvmode main{max-width:none;padding:0;height:100vh;height:100dvh;display:fle
 .tvstart{position:fixed;inset:0;z-index:70;display:grid;place-items:center;text-align:center;background:rgba(5,6,14,.93);cursor:pointer;padding:24px}
 .tv .timer{width:min(60%,640px)}.tv .tnum{font-size:clamp(2.4rem,6vw,6rem)}
 @media (orientation:portrait){.tvmain{grid-template-columns:1fr}.feed{display:none}.avwrap{max-width:22vw}}
+
+/* narrator subtitles + settings */
+.subs{min-height:11vh;display:flex;align-items:center;justify-content:center;padding:0 5vw}
+.subline{margin:0;text-align:center;font-size:clamp(1.3rem,3vw,3.2rem);line-height:1.25;font-style:italic;color:#fff;background:rgba(0,0,0,.55);padding:.35em .9em;border-radius:14px;text-shadow:0 2px 12px #000;max-width:min(92vw,1400px);animation:subIn .6s ease both;backdrop-filter:blur(4px)}
+[data-theme=day] .subline{background:rgba(40,25,10,.7)}
+@keyframes subIn{from{opacity:0;transform:translateY(12px)}}
+.tvtools{display:flex;gap:8px;align-items:center}
+.tvset{position:fixed;top:9vh;right:2vw;z-index:65;width:min(380px,92vw);margin:0}
+select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0f0c0a;color:var(--tx);font:inherit;margin:4px 0 8px}
+input[type=range]{padding:0;accent-color:var(--t2)}
+@media print{.subs,.tvset{display:none!important}}

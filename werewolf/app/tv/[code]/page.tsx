@@ -9,6 +9,7 @@ import Atmosphere from "@/components/Atmosphere";
 import Effects from "@/components/Effects";
 import Timer from "@/components/Timer";
 import { KeepAwake } from "@/components/PWA";
+import { Subtitles, NarrSettings, useNarrPrefs } from "@/components/Narration";
 const noise = /^(Malam \d+ dimulai|Peran telah|Voting dimulai|Game selesai)/;
 const BANNER: any = { night: ["🌙 Malam tiba…", "night"], day: ["☀️ Pagi datang", "day"], vote: ["🗳️ Saatnya voting", "vote"], hunter: ["🏹 Sang Hunter membidik…", "vote"] };
 const PHASE: any = { lobby: "🏰 Lobby", reveal: "🂠 Pembagian Kartu", night: "🌙 Malam", day: "☀️ Pagi", vote: "🗳️ Voting", between: "🌆 Senja", hunter: "🏹 Hunter", over: "🏆 Selesai" };
@@ -26,7 +27,7 @@ function Roster({ players, voted }: { players: any[]; voted: string[] }) {
 }
 export default function TV() {
   const { code } = useParams<{ code: string }>(); const { s, err } = useTv(String(code).toUpperCase());
-  const [started, setStarted] = useState(false); const [banner, setBanner] = useState<string | null>(null); const [origin, setOrigin] = useState(""); const prev = useRef<string | null>(null);
+  const { prefs, update } = useNarrPrefs(); const [started, setStarted] = useState(false); const [banner, setBanner] = useState<string | null>(null); const [origin, setOrigin] = useState(""); const prev = useRef<string | null>(null);
   useEffect(() => { setOrigin(location.origin); document.body.classList.add("tvmode"); return () => document.body.classList.remove("tvmode"); }, []);
   const room = s?.room;
   useEffect(() => {
@@ -48,7 +49,7 @@ export default function TV() {
     {!started && <div className="tvstart" onClick={() => { setStarted(true); fullscreen(); }}><div><div style={{ fontSize: "5rem" }}>📺</div><h1>Monitor {room.code}</h1><p>Ketuk layar untuk mulai (mengaktifkan suara & layar penuh)</p></div></div>}
     <div className="tvbar"><div className="room">{room.name} <span className="mu">• {room.code}</span></div>
       <div className="pill">{PHASE[ph]}{room.day > 0 && ph !== "lobby" && ph !== "over" ? ` • Hari ${room.day}` : ""}</div>
-      <button className="sm ghost" onClick={fullscreen}>⛶ Layar penuh</button></div>
+      <div className="tvtools"><NarrSettings prefs={prefs} update={update} /><button className="sm ghost" onClick={fullscreen}>⛶ Layar penuh</button></div></div>
     <div className="tvmain"><div className="stage tv">
       {ph === "lobby" && <><h2 className="huge">Gabung sekarang!</h2>
         <div className="qrbig">{origin && <QRCodeSVG value={`${origin}/join/${room.code}`} size={260} />}</div>
@@ -67,6 +68,7 @@ export default function TV() {
         <div className="rolegrid">{(s.roles || []).map((r: any) => { const R = (ROLES as any)[r.role]; return <div key={r.nickname} className="rg" style={{ borderColor: R?.color }}><span>{R?.emoji}</span><b>{r.nickname}</b><small>{R?.name}</small></div>; })}</div></>}
     </div>
     <div className="feed card"><h2>Kabar desa</h2>{feed.length ? feed.map((e) => <div key={e.id} className="feedrow">Hari {e.day}: {e.text}</div>) : <div className="mu">Belum ada kabar.</div>}</div></div>
+    <Subtitles s={s} prefs={prefs} started={started} />
     <Roster players={players} voted={s.voted || []} />
   </>);
 }

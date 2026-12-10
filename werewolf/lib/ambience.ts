@@ -2,13 +2,13 @@
 // Procedural background sound (no audio files): wind, pads, crickets, birds, howls, heartbeat. Starts after the first user gesture.
 import { getCtx, noise } from "./fx";
 type Stop = () => void;
-let comp: any = null, started = false, cur: string | null = null, want = "dusk", sceneGain: any = null, timers: any[] = [], stops: Stop[] = [];
+let masterG: any = null, comp: any = null, started = false, cur: string | null = null, want = "dusk", sceneGain: any = null, timers: any[] = [], stops: Stop[] = [];
 export const getMusicOn = () => { try { return localStorage.getItem("ww-music") !== "0"; } catch { return true; } };
 export function setMusicOn(on: boolean) { try { localStorage.setItem("ww-music", on ? "1" : "0"); } catch {} if (on) arm(); else stopAll(); }
 export function setScene(s: string) { want = s; if (started && getMusicOn()) apply(); }
 export function arm() { const c = getCtx(); if (!c) return; try { c.resume(); } catch {} if (!started) { started = true; if (getMusicOn()) apply(); } else if (getMusicOn()) apply(); }
 if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { const c = getCtx(); if (!c || !started) return; try { document.hidden ? c.suspend() : c.resume(); } catch {} });
-const bus = (c: any) => { if (!comp) { comp = c.createDynamicsCompressor(); const m = c.createGain(); m.gain.value = 0.9; comp.connect(m); m.connect(c.destination); } return comp; };
+const bus = (c: any) => { if (!comp) { comp = c.createDynamicsCompressor(); const m = c.createGain(); m.gain.value = 0.9; masterG = m; comp.connect(m); m.connect(c.destination); } return comp; };
 const stopNodes = (ns: any[]) => ns.forEach((n) => { try { n.stop(); } catch {} });
 function wind(c: any, out: any, freq: number, q: number, gain: number, speed: number) {
   const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), l2 = c.createOscillator(), lg2 = c.createGain();
@@ -77,4 +77,10 @@ function apply() {
   fadeOut(c);
   const sg = c.createGain(); sg.gain.value = 0; sg.connect(bus(c)); sg.gain.linearRampToValueAtTime(1, c.currentTime + 2.2);
   sceneGain = sg; cur = want; build(c, sg, want);
+}
+
+// Lower the music while the narrator speaks.
+export function duck(on: boolean) {
+  const c = getCtx(); if (!c || !masterG) return;
+  try { masterG.gain.cancelScheduledValues(c.currentTime); masterG.gain.setValueAtTime(masterG.gain.value, c.currentTime); masterG.gain.linearRampToValueAtTime(on ? 0.3 : 0.9, c.currentTime + 0.4); } catch {}
 }
