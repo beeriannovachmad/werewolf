@@ -83,3 +83,9 @@ details.card summary{cursor:pointer;font-size:.9rem;letter-spacing:.08em}
   .pc{border:1.5px solid #000;border-radius:8px;padding:12px;text-align:center;break-inside:avoid}.pc b{font-size:1.3rem}.pc small{display:block;margin-top:6px;font-size:.72rem}
   .sky,.muteBtn{display:none!important}
 }
+
+/* narrator + guide */
+.narr p{margin:10px 0}.narr .say{font-size:1.15rem;line-height:1.55}.narr .cue{font-size:.92rem;color:var(--mu);font-style:italic;border-left:2px solid var(--line);padding-left:10px}
+.guide h2{margin-top:6px}.guide p,.guide li{margin:6px 0}.guide ul,.guide ol{padding-left:22px;margin:6px 0}
+.rolecard{border-left:4px solid var(--rc,var(--gold));padding-left:12px;margin:12px 0}.rolecard b{font-family:var(--font-title);letter-spacing:.05em}
+.guide table{width:100%;border-collapse:collapse;font-size:.95rem}.guide td,.guide th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}

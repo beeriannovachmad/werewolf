@@ -69,6 +69,7 @@ export default function Play() {
     {room.phase === "between" && <div className="card hint">Senja turun… menunggu malam berikutnya.</div>}
     {room.phase === "over" && <div className="card"><div className="big">🏆 {room.winner}</div><h2>Peran semua pemain</h2>
       {(d.players as any[]).map((p) => { const r = (ROLES as any)[d.roles[p.id]?.role]; return <div key={p.id} className={p.alive ? "" : "dead"} style={{ margin: "4px 0" }}>{p.nickname}: {r?.emoji} {r?.name}</div>; })}</div>}
+    <a className="btn ghost" href="/panduan" target="_blank" rel="noreferrer">📖 Aturan & peran</a>
     {room.phase !== "lobby" && <RecoveryCard token={d.tokens?.[me.id]} />}
     {room.phase !== "lobby" && <div className="card"><h2>Kabar desa</h2>{last.map((e) => <div key={e.id} className="mu">Hari {e.day}: {e.text}</div>)}
       <div style={{ marginTop: 8 }}>{(d.players as any[]).map((p) => <Chip key={p.id} p={p} me={p.id === me.id} />)}</div></div>}

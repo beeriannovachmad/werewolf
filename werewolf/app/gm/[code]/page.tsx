@@ -6,6 +6,7 @@ import { useRoom } from "@/lib/useRoom";
 import { ROLES, ROLE_KEYS, preset, toArray, Counts } from "@/lib/roles";
 import Atmosphere from "@/components/Atmosphere";
 import Timer from "@/components/Timer";
+import Narrator from "@/components/Narrator";
 import { QRCodeSVG } from "qrcode.react";
 export default function GMRoom() {
   const { code } = useParams<{ code: string }>(); const r = useRouter();
@@ -35,6 +36,7 @@ export default function GMRoom() {
     <Atmosphere phase={ph} />
     <h1>{room.name}</h1><p className="sub">Kode <b>{room.code}</b> • {room.status} • fase <b>{ph}</b> • hari {room.day}</p>
     {err && <div className="err">{err}</div>}
+    <Narrator ctx={{ phase: ph, day: room.day, roles: Object.values(d.roles || {}).map((r: any) => r.role), events: d.events || [], winner: room.winner, hunter: room.hunter_id ? nm(room.hunter_id) : undefined, name: room.name }} />
     {ph === "lobby" && <div className="card" style={{ textAlign: "center" }}><h2>Undang pemain</h2>
       <div className="qr">{url && <QRCodeSVG value={url} size={190} />}</div><p className="mu" style={{ wordBreak: "break-all" }}>{url}</p>
       <button className="ghost" onClick={() => navigator.clipboard?.writeText(url)}>Salin link</button></div>}

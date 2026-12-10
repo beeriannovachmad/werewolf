@@ -14,5 +14,6 @@ export default function Home() {
       <input placeholder="Kode room (mis. K7P2Q)" value={code} maxLength={5} onChange={(e) => setCode(e.target.value.toUpperCase())} />
       <button disabled={code.length < 5} onClick={() => r.push("/join/" + code)}>Gabung</button>
       <div className="mu">Atau scan QR dari Game Master.</div></div>
+    <Link className="btn ghost" href="/panduan">📖 Cara bermain</Link>
     <Link className="btn ghost" href="/gm">Aku Game Master</Link></>);
 }
