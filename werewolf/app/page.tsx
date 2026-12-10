@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { configured } from "@/lib/supabase";
 import Atmosphere from "@/components/Atmosphere";
+import { InstallButton } from "@/components/PWA";
 export default function Home() {
   const [code, setCode] = useState(""); const r = useRouter();
   return (<>
@@ -15,5 +16,6 @@ export default function Home() {
       <button disabled={code.length < 5} onClick={() => r.push("/join/" + code)}>Gabung</button>
       <div className="mu">Atau scan QR dari Game Master.</div></div>
     <Link className="btn ghost" href="/panduan">📖 Cara bermain</Link>
-    <Link className="btn ghost" href="/gm">Aku Game Master</Link></>);
+    <Link className="btn ghost" href="/gm">Aku Game Master</Link>
+    <InstallButton /></>);
 }

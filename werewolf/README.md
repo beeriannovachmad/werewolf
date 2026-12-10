@@ -35,3 +35,6 @@ Musik latar dan efek suara dibuat langsung di browser (WebAudio, tanpa file audi
 
 ## Tata letak adaptif
 Portrait: satu kolom menurun. Landscape (lebar ≥ 760px): panel GM jadi 3 kolom (aksi & naskah | pemain | log & kontrol; 2 kolom bila lebar < 1100px) dan layar pemain jadi 2 kolom (kartu | aksi), tanpa scroll halaman (tiap kolom bisa digulir sendiri). Berganti otomatis saat perangkat diputar.
+
+## PWA / pasang aplikasi
+Aplikasi bisa dipasang (Chrome desktop/Android: ikon pasang di address bar atau tombol "📲 Pasang aplikasi" di beranda; iOS Safari: Bagikan → Tambahkan ke Layar Utama). Ikon dibuat dari `public/icons/*`, `app/icon.png`, `app/apple-icon.png`, `app/favicon.ico`. Service worker (`public/sw.js`) hanya memberi halaman offline; data game tidak pernah di-cache. Layar dijaga tetap menyala di halaman game (Wake Lock) bila didukung browser.

@@ -8,6 +8,7 @@ import Atmosphere from "@/components/Atmosphere";
 import Timer from "@/components/Timer";
 import Narrator from "@/components/Narrator";
 import Effects from "@/components/Effects";
+import { KeepAwake } from "@/components/PWA";
 import { QRCodeSVG } from "qrcode.react";
 export default function GMRoom() {
   const { code } = useParams<{ code: string }>(); const r = useRouter();
@@ -36,6 +37,7 @@ export default function GMRoom() {
   const timerBox = ["night", "day", "vote"].includes(ph) ? (<div><Timer endsAt={room.phase_ends_at} sound={false} /><div>{[30, 60, 120, 300].map((x) => <button key={x} className="ghost sm" onClick={() => call("set_timer", { p_seconds: x })}>⏱ {x >= 60 ? x / 60 + " mnt" : x + " dtk"}</button>)}<button className="ghost sm" onClick={() => call("set_timer", { p_seconds: 0 })}>Stop</button></div></div>) : null;
   return (<>
     <Atmosphere phase={ph} />
+    <KeepAwake />
     <Effects events={d.events || []} phase={ph} winner={room.winner} />
     <h1>{room.name}</h1><p className="sub">Kode <b>{room.code}</b> • {room.status} • fase <b>{ph}</b> • hari {room.day}</p>
     {err && <div className="err">{err}</div>}
