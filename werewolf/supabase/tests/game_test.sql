@@ -14,7 +14,7 @@ do $$
 declare gm text:='00000000-0000-0000-0000-0000000000a0'; ps text[]:=array[
  '00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000b3',
  '00000000-0000-0000-0000-0000000000b4','00000000-0000-0000-0000-0000000000b5'];
- rid uuid; r2 uuid; g int; rounds int; ph text; ra text[]; rcode text; i int; n int; wolf uuid; seer uuid; doc uuid; vil uuid; jes uuid; rec record; w text; info text;
+ rid uuid; tv jsonb; r2 uuid; g int; rounds int; ph text; ra text[]; rcode text; i int; n int; wolf uuid; seer uuid; doc uuid; vil uuid; jes uuid; rec record; w text; info text;
 begin
  -- 1 room creation
  perform pg_temp.as_user(ps[1],true);
@@ -242,5 +242,38 @@ begin
    assert not exists(select 1 from actions a join players p on p.id=a.player_id where a.room_id=r2 and a.day>(select day from rooms where id=r2)), 'no future actions';
  end loop;
  raise notice 'ok: 40 full bot games finished. winners: %', (select string_agg(winner||'='||c, ', ') from (select winner, count(*) c from rooms where name like 'bots%' group by winner) q);
+
+ -- 14 TV monitor (0008): public info only
+ perform pg_temp.as_user(gm,false); select (create_room('tvroom')).id into r2; select code into rcode from rooms r where r.id=r2; perform add_bots(r2,8);
+ perform pg_temp.as_user('00000000-0000-0000-0000-0000000000f1',true);
+ select count(*) into n from rooms; assert n=0,'tv viewer is not a member (sanity)';
+ tv:=tv_state(lower(rcode)); assert tv->'room'->>'phase'='lobby','lobby phase via tv'; assert jsonb_array_length(tv->'players')=8,'8 players via tv';
+ perform pg_temp.expect_fail($q$select tv_state('ZZZZZ')$q$,'unknown room code');
+ reset role; perform pg_temp.expect_fail($q$set role anon; select tv_state('AAAAA')$q$,'anon role has no access'); reset role;
+ perform pg_temp.as_user(gm,false);
+ perform start_game(r2, array['wolf','seer','doctor','hunter','witch','jester','villager','villager']);
+ perform pg_temp.as_user('00000000-0000-0000-0000-0000000000f1',true); tv:=tv_state(rcode);
+ assert jsonb_array_length(tv->'roles')=0,'roles hidden during game';
+ assert tv::text !~ 'user_id' and tv::text !~ 'token' and tv::text !~ '"role"','no user ids, tokens or role keys leak';
+ perform pg_temp.as_user(gm,false); perform start_night(r2); perform bot_step(r2); perform bot_step(r2); perform resolve_night(r2);
+ select phase into ph from rooms where id=r2; if ph='hunter' then perform bot_step(r2); end if;
+ select phase into ph from rooms where id=r2; assert ph='day','reached day, got '||ph;
+ perform start_vote(r2);
+ perform pg_temp.as_user('00000000-0000-0000-0000-0000000000f1',true); tv:=tv_state(rcode);
+ assert jsonb_array_length(tv->'voted')=0 and jsonb_array_length(tv->'tally')=0,'nobody voted yet';
+ perform pg_temp.as_user(gm,false); perform bot_step(r2); select count(*) into n from players where room_id=r2 and alive;
+ perform pg_temp.as_user('00000000-0000-0000-0000-0000000000f1',true); tv:=tv_state(rcode);
+ assert jsonb_array_length(tv->'voted')=n,'voted count = alive bots ('||n||')';
+ assert jsonb_array_length(tv->'tally')=0,'tally hidden during voting'; assert tv::text !~ 'target','no vote targets exposed';
+ perform pg_temp.as_user(gm,false); perform close_vote(r2);
+ perform pg_temp.as_user('00000000-0000-0000-0000-0000000000f1',true); tv:=tv_state(rcode);
+ assert jsonb_array_length(tv->'tally')>0,'tally visible after voting closes'; assert jsonb_array_length(tv->'voted')=0,'voter list cleared';
+ perform pg_temp.as_user(gm,false); rounds:=0;
+ loop rounds:=rounds+1; exit when rounds>80; select phase into ph from rooms where id=r2; exit when ph='over';
+   if ph in ('reveal','between') then perform start_night(r2); perform bot_step(r2); perform bot_step(r2); perform resolve_night(r2);
+   elsif ph='day' then perform start_vote(r2); perform bot_step(r2); perform close_vote(r2); elsif ph='hunter' then perform bot_step(r2); end if; end loop;
+ perform pg_temp.as_user('00000000-0000-0000-0000-0000000000f1',true); tv:=tv_state(rcode);
+ assert tv->'room'->>'phase'='over','tv shows game over'; assert jsonb_array_length(tv->'roles')=8,'all roles revealed at game over'; assert tv->'room'->>'winner' is not null,'winner shown';
+ raise notice 'ok: tv monitor is public-only';
  raise notice 'ALL TESTS PASSED';
 end $$;

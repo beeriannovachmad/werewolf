@@ -5,7 +5,7 @@ Next.js + Supabase. Semua logika game & keamanan ada di database (`supabase/migr
 ## Deploy (± 10 menit, tanpa coding)
 **A. Supabase** (supabase.com, free tier)
 1. New project. Tunggu selesai.
-2. SQL Editor → tempel isi `supabase/migrations/0001_init.sql` → Run. Lalu `0002_ui_support.sql`, `0003_fix_has_acted.sql`, `0004_timer.sql`, `0005_witch_hunter.sql`, `0006_recovery.sql`, `0007_bots.sql` (berurutan) → Run masing-masing.
+2. SQL Editor → tempel isi `supabase/migrations/0001_init.sql` → Run. Lalu `0002_ui_support.sql`, `0003_fix_has_acted.sql`, `0004_timer.sql`, `0005_witch_hunter.sql`, `0006_recovery.sql`, `0007_bots.sql`, `0008_tv.sql` (berurutan) → Run masing-masing.
 3. Authentication → Sign In / Providers → aktifkan **Allow anonymous sign-ins**. Di Email provider matikan **Confirm email** (agar GM bisa langsung login).
 4. Project Settings → API → salin **Project URL** dan **anon public key**.
 
@@ -38,3 +38,6 @@ Portrait: satu kolom menurun. Landscape (lebar ≥ 760px): panel GM jadi 3 kolom
 
 ## PWA / pasang aplikasi
 Aplikasi bisa dipasang (Chrome desktop/Android: ikon pasang di address bar atau tombol "📲 Pasang aplikasi" di beranda; iOS Safari: Bagikan → Tambahkan ke Layar Utama). Ikon dibuat dari `public/icons/*`, `app/icon.png`, `app/apple-icon.png`, `app/favicon.ico`. Service worker (`public/sw.js`) hanya memberi halaman offline; data game tidak pernah di-cache. Layar dijaga tetap menyala di halaman game (Wake Lock) bila didukung browser.
+
+## Monitor / TV
+Buka `/tv/KODE` (atau tombol "📺 Buka Monitor" di panel GM) di TV/monitor. Menampilkan QR gabung, daftar pemain, malam/pagi/voting/hasil, pengumuman gugur, timer, dan pembukaan semua peran di akhir, lengkap dengan musik & efek suara. Hanya informasi publik (fungsi `tv_state`): peran, aksi malam, dan siapa memilih siapa tidak pernah dikirim ke monitor. Data diambil lewat polling tiap 1,5 detik.

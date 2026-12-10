@@ -17,5 +17,6 @@ export default function Home() {
       <div className="mu">Atau scan QR dari Game Master.</div></div>
     <Link className="btn ghost" href="/panduan">📖 Cara bermain</Link>
     <Link className="btn ghost" href="/gm">Aku Game Master</Link>
+    <Link className="btn ghost" href="/tv">📺 Mode monitor / TV</Link>
     <InstallButton /></>);
 }

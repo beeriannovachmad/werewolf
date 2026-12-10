@@ -85,6 +85,8 @@ export default function GMRoom() {
         <button className="ghost sm" onClick={() => setAuto(!auto)}>{auto ? "Bot otomatis: ON" : "Bot otomatis: OFF"}</button></div></div>}
     <div className="card"><h2>Log</h2>{[...d.events].reverse().map((e: any) => <div key={e.id} className="mu">Hari {e.day}: {e.text}</div>)}</div>
     <div className="card"><h2>Kontrol</h2>
+      <a className="btn" href={"/tv/" + room.code} target="_blank" rel="noreferrer">📺 Buka Monitor (layar TV)</a>
+      <div className="mu" style={{ marginBottom: 6 }}>Buka di tab baru, lalu seret ke monitor/TV. Hanya menampilkan info publik.</div>
       {ph !== "lobby" && ph !== "over" && <button className="ghost" onClick={() => sure("end", () => call("end_game", { p_winner: "dihentikan GM" }))}>{confirm === "end" ? "Yakin? Tekan lagi" : "Akhiri game"}</button>}
       {ph !== "lobby" && <button className="ghost" onClick={() => sure("reset", () => call("reset_room"))}>{confirm === "reset" ? "Yakin? Tekan lagi" : "Main lagi (reset, pemain tetap)"}</button>}
       <button className="ghost" onClick={() => sure("close", async () => { await call("close_room"); r.push("/gm"); })}>{confirm === "close" ? "Yakin? Tekan lagi" : "Hapus room"}</button>
