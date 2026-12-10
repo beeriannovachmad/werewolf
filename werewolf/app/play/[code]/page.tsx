@@ -20,6 +20,7 @@ export default function Play() {
   const [open, setOpen] = useState(false); const [err, setErr] = useState(""); const [banner, setBanner] = useState<string | null>(null);
   const prev = useRef<string | null>(null);
   const room = d.room, me = d.me, mine = me && d.roles?.[me.id];
+  useEffect(() => { document.body.classList.add("wide", "narrow"); return () => document.body.classList.remove("wide", "narrow"); }, []);
   useEffect(() => { if (room?.phase === "lobby") setOpen(false); }, [room?.phase]);
   useEffect(() => {
     const ph = room?.phase; if (!ph) return;
@@ -43,9 +44,9 @@ export default function Play() {
     <h1>{room.name}</h1><p className="sub">{me.nickname} • Hari {room.day} • {me.alive ? "Hidup" : "Tereliminasi 💀"}</p>
     {err && <div className="err">{err}</div>}
     {timed && <Timer endsAt={room.phase_ends_at} />}
+    <div className="split two">
+    <div className="pane">
     {room.phase === "lobby" && <RecoveryCard token={d.tokens?.[me.id]} />}
-    {room.phase === "lobby" && <div className="card"><h2>Lobby</h2><p className="hint">Menunggu Game Master memulai…</p>
-      {(d.players as any[]).map((p) => <Chip key={p.id} p={p} me={p.id === me.id} />)}</div>}
     {room.phase !== "lobby" && mine && R && <>
       <FlipCard open={open} onToggle={toggle} color={R.color}
         front={<><div className="sigil">🂠</div><div className="big">Ketuk untuk membuka kartu</div><div className="hint">Pastikan tidak ada yang mengintip</div></>}
@@ -54,6 +55,10 @@ export default function Play() {
           {d.team?.length > 0 && <p><b>Rekan serigala:</b> {d.team.join(", ")}</p>}
           {mine.info && <p style={{ whiteSpace: "pre-line" }}>🔎 {mine.info}</p>}
           <div className="hint">Ketuk lagi untuk menutup</div></>} /></>}
+    </div>
+    <div className="pane">
+    {room.phase === "lobby" && <div className="card"><h2>Lobby</h2><p className="hint">Menunggu Game Master memulai…</p>
+      {(d.players as any[]).map((p) => <Chip key={p.id} p={p} me={p.id === me.id} />)}</div>}
     {room.phase === "reveal" && <div className="card hint">Lihat kartumu secara rahasia, lalu tutup lagi. Tunggu malam dimulai.</div>}
     {room.phase === "night" && (!me.alive ? <div className="card night hint">Kamu sudah tereliminasi. Menontonlah dalam diam. 🌙</div> :
       role === "witch" ? (<div className="card night"><h2>🧪 Racikan Witch</h2>
@@ -76,5 +81,7 @@ export default function Play() {
     {room.phase !== "lobby" && <RecoveryCard token={d.tokens?.[me.id]} />}
     {room.phase !== "lobby" && <div className="card"><h2>Kabar desa</h2>{last.map((e) => <div key={e.id} className="mu">Hari {e.day}: {e.text}</div>)}
       <div style={{ marginTop: 8 }}>{(d.players as any[]).map((p) => <Chip key={p.id} p={p} me={p.id === me.id} />)}</div></div>}
+    </div>
+    </div>
   </>);
 }

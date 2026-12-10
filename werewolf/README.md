@@ -32,3 +32,6 @@ Tiap pemain punya link/QR pemulihan rahasia (kartu "🔑 Link pemulihan akses" d
 
 ## Suara & efek
 Musik latar dan efek suara dibuat langsung di browser (WebAudio, tanpa file audio): angin, jangkrik, burung, lolongan, detak jantung, petir. Suara baru mulai setelah layar disentuh pertama kali (aturan browser). Tombol 🎵 (musik) dan 🔊 (efek) di pojok kanan atas, tersimpan per perangkat. Efek visual otomatis mati bila perangkat memakai "reduce motion".
+
+## Tata letak adaptif
+Portrait: satu kolom menurun. Landscape (lebar ≥ 760px): panel GM jadi 3 kolom (aksi & naskah | pemain | log & kontrol; 2 kolom bila lebar < 1100px) dan layar pemain jadi 2 kolom (kartu | aksi), tanpa scroll halaman (tiap kolom bisa digulir sendiri). Berganti otomatis saat perangkat diputar.

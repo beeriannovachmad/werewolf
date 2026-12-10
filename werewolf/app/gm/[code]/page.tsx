@@ -18,6 +18,7 @@ export default function GMRoom() {
   const room = d.room, players: any[] = d.players || [], n = players.length;
   const c: Counts = useMemo(() => counts || preset("classic", n), [counts, n]);
   const total = ROLE_KEYS.reduce((s, k) => s + c[k], 0);
+  useEffect(() => { document.body.classList.add("wide"); return () => document.body.classList.remove("wide"); }, []);
   useEffect(() => {
     const rm = d.room; if (!auto || !rm || !["night", "vote", "hunter"].includes(rm.phase) || !(d.players || []).some((p: any) => p.is_bot)) return;
     const run = () => { sb.rpc("bot_step", { p_room: rm.id }).then(() => {}); };
@@ -38,30 +39,11 @@ export default function GMRoom() {
     <Effects events={d.events || []} phase={ph} winner={room.winner} />
     <h1>{room.name}</h1><p className="sub">Kode <b>{room.code}</b> • {room.status} • fase <b>{ph}</b> • hari {room.day}</p>
     {err && <div className="err">{err}</div>}
-    <Narrator ctx={{ phase: ph, day: room.day, roles: Object.values(d.roles || {}).map((r: any) => r.role), events: d.events || [], winner: room.winner, hunter: room.hunter_id ? nm(room.hunter_id) : undefined, name: room.name }} />
+    <div className="split three">
+    <div className="pane">
     {ph === "lobby" && <div className="card" style={{ textAlign: "center" }}><h2>Undang pemain</h2>
       <div className="qr">{url && <QRCodeSVG value={url} size={190} />}</div><p className="mu" style={{ wordBreak: "break-all" }}>{url}</p>
       <button className="ghost" onClick={() => navigator.clipboard?.writeText(url)}>Salin link</button></div>}
-    <div className="card"><h2>Pemain ({n}) — hidup {alive.length}</h2>
-      {players.map((p) => <div key={p.id}><div className="row"><span className={p.alive ? "" : "dead"}>{p.is_bot ? "🤖 " : ""}{p.nickname}{d.roles[p.id] ? ` — ${(ROLES as any)[d.roles[p.id].role].emoji} ${(ROLES as any)[d.roles[p.id].role].name}` : ""}{d.roles[p.id]?.opened ? " 👁" : ""}</span>
-<span>
-          <button className="ghost sm" onClick={() => setShowQR(showQR === p.id ? null : p.id)}>🔑</button>
-          {ph === "lobby" && <button className="ghost sm" onClick={() => kick(p.id)}>Keluarkan</button>}</span></div>
-        {showQR === p.id && d.tokens?.[p.id] && <div className="card" style={{ textAlign: "center" }}><div className="mu">QR pemulihan {p.nickname} (rahasia, hanya untuk dia)</div>
-          <div className="qr"><QRCodeSVG value={`${origin}/rejoin/${d.tokens[p.id]}`} size={150} /></div>
-          <button className="ghost" onClick={() => sure("regen" + p.id, async () => { setErr(""); const { error } = await sb.rpc("regen_token", { p_player: p.id }); if (error) setErr(errText(error)); await reload(); })}>{confirm === "regen" + p.id ? "Yakin? Link lama mati" : "Ganti token (invalidasi link lama)"}</button></div>}</div>)}
-      <button className="ghost" disabled={!players.length} onClick={() => { window.print(); }}>🖨 Cetak QR semua pemain</button>
-      <div className="mu">QR pemulihan memberi akses ke kursi pemain. Bagikan hanya ke orangnya langsung.</div>
-      {n === 0 && <div className="mu">Belum ada pemain.</div>}</div>
-    {ph === "lobby" && <div className="card"><h2>🤖 Mode demo</h2><div className="mu">Tambah pemain bot untuk menguji sendirian. Buka link join di tab incognito untuk ikut main sebagai pemain biasa.</div>
-      <div>{[1, 3, 5].map((k) => <button key={k} className="ghost sm" onClick={() => call("add_bots", { p_n: k })}>+{k} bot</button>)}
-        <button className="ghost sm" onClick={() => setAuto(!auto)}>{auto ? "Bot otomatis: ON" : "Bot otomatis: OFF"}</button></div></div>}
-    {ph === "lobby" && <div className="card"><h2>Komposisi role</h2>
-      <div>{(["beginner", "classic", "advanced"] as const).map((m) => <button key={m} className="ghost sm" onClick={() => setPreset(m)}>{m}</button>)}<span className="mu"> atau atur manual (Custom)</span></div>
-      {ROLE_KEYS.map((k) => <div key={k} className="row" style={{ margin: "6px 0" }}><span>{ROLES[k].emoji} {ROLES[k].name} <span className="mu">({ROLES[k].team})</span></span>
-        <span><button className="ghost sm" onClick={() => setCounts({ ...c, [k]: Math.max(0, c[k] - 1) })}>−</button> {c[k]} <button className="ghost sm" onClick={() => setCounts({ ...c, [k]: c[k] + 1 })}>+</button></span></div>)}
-      <div className={total === n && n >= 4 ? "mu" : "err"}>Total role {total} / pemain {n} (min. 4, min. 1 Werewolf, maks. 1 Hunter & 1 Witch)</div>
-      <button disabled={total !== n || n < 4 || c.wolf < 1 || c.hunter > 1 || c.witch > 1} onClick={() => call("start_game", { p_roles: toArray(c) })}>🎲 Acak & Bagikan Role</button></div>}
     {ph === "reveal" && <div className="card"><h2>Pembukaan kartu</h2><div className="mu">Dibuka: {Object.values(d.roles).filter((x: any) => x.opened).length}/{n} (👁 = sudah dilihat)</div>
       <button onClick={() => call("start_night")}>🌙 Mulai Malam</button></div>}
     {ph === "night" && <div className="card night"><h2>🌙 Malam {room.day}</h2>{timerBox}<div className="mu">Aksi terkunci: {d.actions.filter((a: any) => a.day === room.day).length}/{need}</div>
@@ -74,12 +56,39 @@ export default function GMRoom() {
     {ph === "hunter" && <div className="card"><h2>🏹 Hunter membidik</h2><div className="mu">{nm(room.hunter_id)} sedang memilih target. Game menunggu tembakannya.</div><button className="ghost" onClick={() => call("hunter_skip")}>Lewati tembakan</button></div>}
     {ph === "between" && <div className="card"><h2>Hari {room.day} berikutnya</h2><button onClick={() => call("start_night")}>🌙 Mulai Malam</button></div>}
     {ph === "over" && <div className="card"><div className="big">🏆 {room.winner}</div></div>}
+    {ph === "lobby" && <div className="card"><h2>Komposisi role</h2>
+      <div>{(["beginner", "classic", "advanced"] as const).map((m) => <button key={m} className="ghost sm" onClick={() => setPreset(m)}>{m}</button>)}<span className="mu"> atau atur manual (Custom)</span></div>
+      {ROLE_KEYS.map((k) => <div key={k} className="row" style={{ margin: "6px 0" }}><span>{ROLES[k].emoji} {ROLES[k].name} <span className="mu">({ROLES[k].team})</span></span>
+        <span><button className="ghost sm" onClick={() => setCounts({ ...c, [k]: Math.max(0, c[k] - 1) })}>−</button> {c[k]} <button className="ghost sm" onClick={() => setCounts({ ...c, [k]: c[k] + 1 })}>+</button></span></div>)}
+      <div className={total === n && n >= 4 ? "mu" : "err"}>Total role {total} / pemain {n} (min. 4, min. 1 Werewolf, maks. 1 Hunter & 1 Witch)</div>
+      <button disabled={total !== n || n < 4 || c.wolf < 1 || c.hunter > 1 || c.witch > 1} onClick={() => call("start_game", { p_roles: toArray(c) })}>🎲 Acak & Bagikan Role</button></div>}
+    <Narrator ctx={{ phase: ph, day: room.day, roles: Object.values(d.roles || {}).map((r: any) => r.role), events: d.events || [], winner: room.winner, hunter: room.hunter_id ? nm(room.hunter_id) : undefined, name: room.name }} />
+    </div>
+    <div className="pane">
+    <div className="card"><h2>Pemain ({n}) — hidup {alive.length}</h2>
+      {players.map((p) => <div key={p.id}><div className="row"><span className={p.alive ? "" : "dead"}>{p.is_bot ? "🤖 " : ""}{p.nickname}{d.roles[p.id] ? ` — ${(ROLES as any)[d.roles[p.id].role].emoji} ${(ROLES as any)[d.roles[p.id].role].name}` : ""}{d.roles[p.id]?.opened ? " 👁" : ""}</span>
+<span>
+          <button className="ghost sm" onClick={() => setShowQR(showQR === p.id ? null : p.id)}>🔑</button>
+          {ph === "lobby" && <button className="ghost sm" onClick={() => kick(p.id)}>Keluarkan</button>}</span></div>
+        {showQR === p.id && d.tokens?.[p.id] && <div className="card" style={{ textAlign: "center" }}><div className="mu">QR pemulihan {p.nickname} (rahasia, hanya untuk dia)</div>
+          <div className="qr"><QRCodeSVG value={`${origin}/rejoin/${d.tokens[p.id]}`} size={150} /></div>
+          <button className="ghost" onClick={() => sure("regen" + p.id, async () => { setErr(""); const { error } = await sb.rpc("regen_token", { p_player: p.id }); if (error) setErr(errText(error)); await reload(); })}>{confirm === "regen" + p.id ? "Yakin? Link lama mati" : "Ganti token (invalidasi link lama)"}</button></div>}</div>)}
+      <button className="ghost" disabled={!players.length} onClick={() => { window.print(); }}>🖨 Cetak QR semua pemain</button>
+      <div className="mu">QR pemulihan memberi akses ke kursi pemain. Bagikan hanya ke orangnya langsung.</div>
+      {n === 0 && <div className="mu">Belum ada pemain.</div>}</div>
+    </div>
+    <div className="pane">
+    {ph === "lobby" && <div className="card"><h2>🤖 Mode demo</h2><div className="mu">Tambah pemain bot untuk menguji sendirian. Buka link join di tab incognito untuk ikut main sebagai pemain biasa.</div>
+      <div>{[1, 3, 5].map((k) => <button key={k} className="ghost sm" onClick={() => call("add_bots", { p_n: k })}>+{k} bot</button>)}
+        <button className="ghost sm" onClick={() => setAuto(!auto)}>{auto ? "Bot otomatis: ON" : "Bot otomatis: OFF"}</button></div></div>}
     <div className="card"><h2>Log</h2>{[...d.events].reverse().map((e: any) => <div key={e.id} className="mu">Hari {e.day}: {e.text}</div>)}</div>
     <div className="card"><h2>Kontrol</h2>
       {ph !== "lobby" && ph !== "over" && <button className="ghost" onClick={() => sure("end", () => call("end_game", { p_winner: "dihentikan GM" }))}>{confirm === "end" ? "Yakin? Tekan lagi" : "Akhiri game"}</button>}
       {ph !== "lobby" && <button className="ghost" onClick={() => sure("reset", () => call("reset_room"))}>{confirm === "reset" ? "Yakin? Tekan lagi" : "Main lagi (reset, pemain tetap)"}</button>}
       <button className="ghost" onClick={() => sure("close", async () => { await call("close_room"); r.push("/gm"); })}>{confirm === "close" ? "Yakin? Tekan lagi" : "Hapus room"}</button>
       <a className="btn ghost" href="/gm">Semua room</a></div>
+    </div>
+    </div>
     <div className="printSheet">{players.map((p) => d.tokens?.[p.id] && <div className="pc" key={p.id}><b>{p.nickname}</b><div style={{ margin: "8px 0" }}><QRCodeSVG value={`${origin}/rejoin/${d.tokens[p.id]}`} size={140} /></div><small>{room.name} ({room.code}). Simpan rahasia. Scan di HP baru untuk kembali ke permainan.</small></div>)}</div>
   </>);
 }
