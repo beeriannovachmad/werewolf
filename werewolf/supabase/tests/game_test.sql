@@ -14,7 +14,7 @@ do $$
 declare gm text:='00000000-0000-0000-0000-0000000000a0'; ps text[]:=array[
  '00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000b3',
  '00000000-0000-0000-0000-0000000000b4','00000000-0000-0000-0000-0000000000b5'];
- rid uuid; rcode text; i int; n int; wolf uuid; seer uuid; doc uuid; vil uuid; jes uuid; rec record; w text; info text;
+ rid uuid; r2 uuid; g int; rounds int; ph text; ra text[]; rcode text; i int; n int; wolf uuid; seer uuid; doc uuid; vil uuid; jes uuid; rec record; w text; info text;
 begin
  -- 1 room creation
  perform pg_temp.as_user(ps[1],true);
@@ -210,5 +210,37 @@ begin
  perform pg_temp.as_user(gm,false); select token into w from player_tokens where player_id=(select id from players where user_id=ps[3]::uuid and room_id=rid);
  perform pg_temp.as_user('00000000-0000-0000-0000-0000000000e1',true); perform claim_player(w);
  raise notice 'ok: recovery tokens';
+
+ -- 13 demo bots (0007)
+ perform pg_temp.as_user(gm,false);
+ perform pg_temp.expect_fail(format($q$select add_bots(%L,2)$q$,rid),'add_bots only in lobby');
+ perform pg_temp.as_user(ps[4],true); perform pg_temp.expect_fail(format($q$select bot_step(%L)$q$,rid),'player cannot run bot_step');
+ perform pg_temp.expect_fail(format($q$select add_bots(%L,2)$q$,rid),'player cannot add bots');
+ perform pg_temp.as_user(gm,false);
+ select (create_room('botlobby')).id into r2; perform add_bots(r2,3);
+ select count(*) into n from players where room_id=r2 and is_bot; assert n=3,'3 bots added';
+ select count(*) into n from player_tokens where room_id=r2; assert n=0,'bots have no recovery tokens (cannot be claimed)';
+ perform kick_player((select id from players where room_id=r2 limit 1)); select count(*) into n from players where room_id=r2; assert n=2,'bot can be kicked';
+ for g in 1..40 loop
+   n:=4+(g%9);
+   select (create_room('bots'||g)).id into r2; perform add_bots(r2,n);
+   ra:=array_fill('villager'::text, array[n]); ra[1]:='wolf'; ra[2]:='seer';
+   if n>=5 then ra[3]:='doctor'; end if; if n>=6 then ra[4]:='hunter'; end if; if n>=7 then ra[5]:='witch'; end if;
+   if n>=8 then ra[6]:='jester'; end if; if n>=9 then ra[7]:='wolf'; end if; if n>=12 then ra[8]:='wolf'; end if;
+   perform start_game(r2,ra); rounds:=0;
+   loop
+     rounds:=rounds+1; exit when rounds>80;
+     select phase into ph from rooms where id=r2; exit when ph='over';
+     if ph in ('reveal','between') then perform start_night(r2); perform bot_step(r2); perform bot_step(r2); perform resolve_night(r2);
+     elsif ph='day' then perform start_vote(r2); perform bot_step(r2); perform close_vote(r2);
+     elsif ph='hunter' then perform bot_step(r2);
+     else raise exception 'unexpected phase %', ph; end if;
+   end loop;
+   assert (select phase from rooms where id=r2)='over', format('bot game %s (n=%s) did not finish', g, n);
+   assert (select winner from rooms where id=r2) is not null, 'winner set';
+   assert not exists(select 1 from actions a join player_roles pr on pr.player_id=a.target_id where a.room_id=r2 and a.kind='kill' and pr.role='wolf'), 'wolves never target wolves';
+   assert not exists(select 1 from actions a join players p on p.id=a.player_id where a.room_id=r2 and a.day>(select day from rooms where id=r2)), 'no future actions';
+ end loop;
+ raise notice 'ok: 40 full bot games finished. winners: %', (select string_agg(winner||'='||c, ', ') from (select winner, count(*) c from rooms where name like 'bots%' group by winner) q);
  raise notice 'ALL TESTS PASSED';
 end $$;

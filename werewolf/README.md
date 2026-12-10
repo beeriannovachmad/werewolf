@@ -5,7 +5,7 @@ Next.js + Supabase. Semua logika game & keamanan ada di database (`supabase/migr
 ## Deploy (± 10 menit, tanpa coding)
 **A. Supabase** (supabase.com, free tier)
 1. New project. Tunggu selesai.
-2. SQL Editor → tempel isi `supabase/migrations/0001_init.sql` → Run. Lalu `0002_ui_support.sql`, `0003_fix_has_acted.sql`, `0004_timer.sql`, `0005_witch_hunter.sql`, `0006_recovery.sql` (berurutan) → Run masing-masing.
+2. SQL Editor → tempel isi `supabase/migrations/0001_init.sql` → Run. Lalu `0002_ui_support.sql`, `0003_fix_has_acted.sql`, `0004_timer.sql`, `0005_witch_hunter.sql`, `0006_recovery.sql`, `0007_bots.sql` (berurutan) → Run masing-masing.
 3. Authentication → Sign In / Providers → aktifkan **Allow anonymous sign-ins**. Di Email provider matikan **Confirm email** (agar GM bisa langsung login).
 4. Project Settings → API → salin **Project URL** dan **anon public key**.
 

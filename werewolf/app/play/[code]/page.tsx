@@ -11,7 +11,7 @@ import Timer from "@/components/Timer";
 import FlipCard from "@/components/FlipCard";
 import RecoveryCard from "@/components/RecoveryCard";
 const BANNER: any = { night: ["🌙 Malam tiba…", "night", [120, 80, 120]], day: ["☀️ Pagi datang", "day", [80, 60, 80]], vote: ["🗳️ Saatnya voting", "vote", [200]], hunter: ["🏹 Sang Hunter membidik…", "vote", [150, 80, 150]], over: ["🏆 Game selesai", "over", [100, 60, 100, 60, 300]] };
-const Chip = ({ p, me }: { p: any; me?: boolean }) => (<span className={"chip " + (p.alive ? "" : "dead ") + (me ? "me" : "")}><span className="av">{p.nickname[0]?.toUpperCase()}</span>{p.nickname}</span>);
+const Chip = ({ p, me }: { p: any; me?: boolean }) => (<span className={"chip " + (p.alive ? "" : "dead ") + (me ? "me" : "")}><span className="av">{p.nickname[0]?.toUpperCase()}</span>{p.is_bot ? "🤖 " : ""}{p.nickname}</span>);
 export default function Play() {
   const { code } = useParams<{ code: string }>();
   const { d, reload } = useRoom(code, false);
