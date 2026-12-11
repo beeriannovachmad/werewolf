@@ -32,13 +32,13 @@ function crickets(c: any, out: any, vol: number) {
   o.connect(g); g.connect(gate); gate.connect(out); [o, l, l2].forEach((n) => n.start()); stops.push(() => stopNodes([o, l, l2]));
 }
 function chirp(c: any, out: any, vol: number, delay: number) {
-  const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain(), b = 2200 + Math.random() * 1800;
+  const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain(), b = 1500 + Math.random() * 1100;
   o.frequency.setValueAtTime(b, t); o.frequency.exponentialRampToValueAtTime(b * 1.5, t + 0.07); o.frequency.exponentialRampToValueAtTime(b * 1.1, t + 0.13);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
   o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.2);
 }
 const every = (fn: () => void, min: number, span: number, first = 0) => { const run = () => { fn(); timers.push(setTimeout(run, min + Math.random() * span)); }; timers.push(setTimeout(run, first || min + Math.random() * span)); };
-function birds(c: any, out: any, vol: number) { every(() => { const n = 1 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) chirp(c, out, vol, i * 0.14); }, 1500, 4500, 600); }
+function birds(c: any, out: any, vol: number) { every(() => { const n = 1 + Math.floor(Math.random() * 2); for (let i = 0; i < n; i++) chirp(c, out, vol, i * 0.16); }, 3500, 7000, 1200); }
 function distantHowl(c: any, out: any) {
   every(() => {
     const t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
@@ -61,11 +61,15 @@ function bell(c: any, out: any) {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.025, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
     o.connect(g); g.connect(out); o.start(t); o.stop(t + 3.6); }, 12000, 12000, 4000);
 }
+function hush(c: any, out: any, vol: number) { // soft low air, replaces the crickets
+  const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = noise(c); src.loop = true; f.type = "lowpass"; f.frequency.value = 700; g.gain.value = vol; src.connect(f); f.connect(g); g.connect(out); src.start(); stops.push(() => stopNodes([src]));
+}
 function build(c: any, o: any, s: string) {
-  if (s === "night") { wind(c, o, 380, 0.6, 0.1, 0.12); pad(c, o, [110, 164.8, 220, 261.6], "triangle", 500, 0.1, 0.09); crickets(c, o, 0.016); distantHowl(c, o); }
-  else if (s === "day") { wind(c, o, 900, 0.5, 0.035, 0.1); pad(c, o, [130.8, 196, 329.6, 493.9], "sine", 1300, 0.07, 0.07); birds(c, o, 0.05); }
+  if (s === "night") { wind(c, o, 380, 0.6, 0.1, 0.12); pad(c, o, [110, 164.8, 220, 261.6], "triangle", 500, 0.1, 0.09); hush(c, o, 0.05); distantHowl(c, o); }
+  else if (s === "day") { wind(c, o, 900, 0.5, 0.035, 0.1); pad(c, o, [130.8, 196, 329.6, 493.9], "sine", 1300, 0.07, 0.07); birds(c, o, 0.022); }
   else if (s === "tension") { wind(c, o, 300, 0.7, 0.06, 0.2); pad(c, o, [110, 116.5, 164.8, 233], "sawtooth", 320, 0.07, 0.5); heart(c, o, 72); }
-  else { wind(c, o, 500, 0.6, 0.06, 0.1); pad(c, o, [146.8, 174.6, 220, 293.7], "triangle", 450, 0.09, 0.08); crickets(c, o, 0.008); bell(c, o); }
+  else { wind(c, o, 500, 0.6, 0.06, 0.1); pad(c, o, [146.8, 174.6, 220, 293.7], "triangle", 450, 0.09, 0.08); bell(c, o); }
 }
 function fadeOut(c: any) {
   const old = sceneGain, os = stops, ot = timers; stops = []; timers = []; sceneGain = null; ot.forEach(clearTimeout);

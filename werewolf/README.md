@@ -44,3 +44,6 @@ Buka `/tv/KODE` (atau tombol "📺 Buka Monitor" di panel GM) di TV/monitor. Men
 
 ## Narator di monitor
 Monitor menampilkan subtitle narasi dan (opsional) membacakannya dengan suara bawaan browser (Web Speech API, bahasa Indonesia bila tersedia di perangkat). Naskah (`lib/tvScript.ts`) sengaja tidak menyebut peran apa pun saat malam/voting/pembagian kartu; peran hanya disebut untuk pemain yang sudah gugur. Musik latar mengecil otomatis saat narator bicara. Pengaturan (suara ON/OFF, subtitle, kecepatan, pilihan suara) ada di tombol "⚙ Narator" pada monitor dan tersimpan di perangkat itu.
+
+### Catatan suara
+Jangkrik sintetis (nada murni 4,3 kHz) dihapus karena terdengar "nging"; diganti desau udara rendah. Suara narator dipecah per frasa dengan jeda, nada/tempo bervariasi, gaya "Dramatis" (pelan & dalam) atau "Santai". Kualitas dasarnya tergantung suara Indonesia yang tersedia di perangkat; di Microsoft Edge pilih suara berlabel "Natural".
